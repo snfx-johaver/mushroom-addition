@@ -29,6 +29,85 @@ describe("Home Assistant registration", () => {
     }
   });
 
+  it("registers Bar Card with a useful sensor stub and Tile feature", () => {
+    const barCard = customElements.get("mushroom-addition-bar-card") as typeof HTMLElement & {
+      getStubConfig(hass?: HomeAssistant): Record<string, unknown>;
+    };
+    const hass = {
+      states: {
+        "sensor.energy_use": {
+          entity_id: "sensor.energy_use",
+          state: "125",
+          attributes: { friendly_name: "Energy use" },
+        },
+      },
+      callService: async () => undefined,
+    } satisfies HomeAssistant;
+    expect(barCard.getStubConfig(hass)).toMatchObject({
+      type: "custom:mushroom-addition-bar-card",
+      entity: "sensor.energy_use",
+    });
+
+    expect(customElements.get("mushroom-addition-bar-card-feature")).toBeDefined();
+    expect(window.customCardFeatures?.some((feature) =>
+      feature.type === "mushroom-addition-bar-card-feature"
+      && feature.name === "Bar Card"
+      && feature.configurable,
+    )).toBe(true);
+  });
+
+  it("uses Home Assistant's formatted custom name in the Bar Card heading", async () => {
+    const card = document.createElement("mushroom-addition-bar-card") as HTMLElement & {
+      hass: HomeAssistant;
+      setConfig(config: AdditionConfig): void;
+      updateComplete: Promise<boolean>;
+    };
+    const entity = { entity_id: "sensor.energy_use", state: "125", attributes: { friendly_name: "Power" } };
+    card.hass = {
+      states: { [entity.entity_id]: entity },
+      callService: async () => undefined,
+      formatEntityName: (_entity, name) => typeof name === "string" ? name : "Power",
+    };
+    card.setConfig({ type: "custom:mushroom-addition-bar-card", entity: entity.entity_id, name: "Power monitor" });
+    document.body.append(card);
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector(".shared-presentation .ulm-name")?.textContent?.trim()).toBe("Power monitor");
+    card.remove();
+  });
+
+  it("combines the shared Mushroom editor with Bar Card-specific controls", async () => {
+    const constructor = customElements.get("mushroom-addition-bar-card") as typeof HTMLElement & {
+      getConfigElement(): Promise<HTMLElement>;
+    };
+    const editor = await constructor.getConfigElement() as HTMLElement & {
+      hass: HomeAssistant;
+      setConfig(config: AdditionConfig): void;
+      shadowRoot: ShadowRoot;
+    };
+    editor.hass = { states: {}, callService: async () => undefined };
+    editor.setConfig({ type: "custom:mushroom-addition-bar-card", entity: "sensor.energy_use" });
+    document.body.append(editor);
+    await vi.waitFor(
+      () => expect(
+        editor.shadowRoot.querySelector("mushroom-addition-bar-card-controls")
+          ?? editor.shadowRoot.querySelector(".load-error"),
+      ).not.toBeNull(),
+      { timeout: 10_000 },
+    );
+    expect(editor.shadowRoot.querySelector(".load-error")).toBeNull();
+    const commonEditor = editor.shadowRoot.querySelector("mushroom-addition-editor");
+    expect(commonEditor).not.toBeNull();
+    const configChanged = vi.fn();
+    editor.addEventListener("config-changed", configChanged);
+    commonEditor?.dispatchEvent(new CustomEvent("config-changed", {
+      bubbles: true,
+      composed: true,
+      detail: { config: { type: "custom:mushroom-addition-bar-card", entity: "sensor.energy_use" } },
+    }));
+    expect(configChanged).toHaveBeenCalledTimes(1);
+    editor.remove();
+  }, 15_000);
+
   it("keeps internal terminology out of public picker metadata", () => {
     for (const card of window.customCards ?? []) {
       expect(`${card.name} ${card.description}`).not.toMatch(/\bulm\b/i);

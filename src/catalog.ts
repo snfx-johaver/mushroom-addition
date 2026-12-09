@@ -199,6 +199,18 @@ export const UPSTREAM_CATALOG: readonly CatalogItem[] = [
 
 export const NATIVE_CATALOG: readonly CatalogItem[] = [
   {
+    upstreamId: "bar_card",
+    sourcePath: "src/bar-card/vendor/card/SensorBarCard.js",
+    kind: "card",
+    category: "custom-card",
+    family: "sensor",
+    tag: "mushroom-addition-bar-card",
+    name: "Bar Card",
+    description: "Multi-entity bar visualizations with dynamic scales, thresholds, targets, markers, history, Paint palettes and a full visual editor.",
+    preferredDomains: ["sensor", "binary_sensor"],
+    editorTag: "mushroom-addition-bar-card-editor",
+  },
+  {
     upstreamId: "car_advanced", sourcePath: "src/car-advanced/card.ts", kind: "card",
     category: "custom-card", family: "presence", tag: "mushroom-addition-car-advanced",
     name: "Car Advanced",

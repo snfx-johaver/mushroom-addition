@@ -10,9 +10,12 @@ Air quality, animated weather, lights, appliances, energy, media, rooms, NAS and
 Pick a card, pick your entities, enjoy your dashboard.
 YAML is still welcome; it just isn't compulsory.
 
+**Available in the default HACS marketplace.** No custom repository is needed.
+Open the listing below or search HACS for **Mushroom Addition**.
+
 [![Open Mushroom Addition in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=snfx-johaver&repository=mushroom-addition&category=plugin)
 
-[Browse the cards](docs/CATALOG.md) / [Community post](https://community.home-assistant.io/t/mushroom-addition-integration-more-fungus-to-enjoy/1030164) / [Bugs and ideas](https://github.com/snfx-johaver/mushroom-addition/issues)
+[Browse the cards](docs/CATALOG.md) / [Community post](https://community.home-assistant.io/t/mushroom-addition-0-12-1-lights-graphs-car-advanced-to-do-energy-cards/1037145) / [Bugs and ideas](https://github.com/snfx-johaver/mushroom-addition/issues)
 
 ![Mushroom Addition: Home Assistant dashboard cards with visual editors](docs/assets/project-banner.svg)
 
@@ -95,9 +98,9 @@ Smart Saving and Energy Live Energy Flow remain available.
   visual additional pollen sensors, and dropdowns that follow light/dark themes.
 
 Other existing dashboard card types and configurations remain supported. Install
-**v0.10.0** through HACS, then reload every dashboard browser. If you have been
-using an unreleased hotfix, return to the single HACS-managed resource after the
-update; do not load both bundles.
+the latest release through HACS, then reload every dashboard browser. If you
+have been using an unreleased hotfix, return to the single HACS-managed resource
+after the update; do not load both bundles.
 
 See the [0.10.0 changelog](CHANGELOG.md#0100---2026-11-11),
 [0.9.1 changelog](CHANGELOG.md#091---2026-11-11),
@@ -139,12 +142,11 @@ suffix only, not the value. Unavailable readings display a dash.
 
 ## Install with HACS
 
-Mushroom Addition installs through HACS as a **Dashboard** plugin.
+With HACS installed, find Mushroom Addition in its default marketplace as a
+**Dashboard** plugin. No custom repository is needed.
 An optional, separately installed market-data backend is available for Stock
 Card users who want Yahoo historical prices; other cards do not need it.
 It requires **Home Assistant 2026.10.2 or newer** and a supported modern browser.
-
-**Now in the default HACS store.** No custom repository needed.
 
 [![Open Mushroom Addition in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=snfx-johaver&repository=mushroom-addition&category=plugin)
 
@@ -215,7 +217,7 @@ Cards use your Home Assistant theme and language. Your custom names, entity IDs
 and action values stay untouched. Some cards need their corresponding sensors
 or integrations; installing a card does not install its data source.
 
-All 45 cards use the 33 Mushroom language catalogs for shared presentation and
+All 42 cards use the 33 Mushroom language catalogs for shared presentation and
 editor controls. Car Advanced's inherited vehicle-specific feature labels
 remain in English; native Home Assistant selectors follow your language.
 This includes stock-specific labels, the four NAS cards, Smart Saving and

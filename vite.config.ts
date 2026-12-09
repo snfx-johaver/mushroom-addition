@@ -9,6 +9,7 @@ const notices = [
   "licenses/Lit-LICENSE",
   "licenses/Energy-cards-LICENSE",
   "licenses/Dynamic-weather-LICENSE",
+  "licenses/Sensor-Bar-Card-Plus-LICENSE",
   "src/car-advanced/vendor/LICENSE",
   "src/car-advanced/vendor/LICENSE-EXTRA-MAP",
   "src/car-advanced/vendor/LICENSE-RTL",

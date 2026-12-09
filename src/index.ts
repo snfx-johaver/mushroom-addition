@@ -15,6 +15,7 @@ import { MushroomAdditionCard } from "./card";
 import { MushroomMiniGraphCard } from "./mini-graph";
 import { MushroomAreaAdvancedCard } from "./area-advanced";
 import { MUSHROOM_AREA_TAG, MushroomAreaCard } from "./area-mushroom";
+import { MushroomBarCard, registerBarCardFeature } from "./bar-card/card";
 import type { AdditionConfig, CatalogItem, HomeAssistant } from "./types";
 import { createStubConfig } from "./stub";
 import { version as VERSION } from "../package.json";
@@ -53,6 +54,10 @@ for (const item of CATALOG) {
       customElements.define(item.tag, MushroomMiniGraphCard);
       continue;
     }
+    if (item.upstreamId === "bar_card") {
+      customElements.define(item.tag, MushroomBarCard);
+      continue;
+    }
     const descriptor = item;
     class RegisteredAdditionCard extends MushroomAdditionCard {
       protected descriptor: CatalogItem = descriptor;
@@ -68,6 +73,8 @@ for (const item of CATALOG) {
     customElements.define(item.tag, RegisteredAdditionCard);
   }
 }
+
+registerBarCardFeature();
 
 // Keep saved configurations working without offering a second Area card.
 if (!customElements.get(MUSHROOM_AREA_TAG)) customElements.define(MUSHROOM_AREA_TAG, MushroomAreaCard);

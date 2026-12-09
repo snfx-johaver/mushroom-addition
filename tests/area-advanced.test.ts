@@ -4,6 +4,7 @@ import {
   MushroomAreaControlsAdvanced, defaultAreaAction, mergeNativeAreaEdit, nativeAreaConfig,
   type AreaAdvancedConfig, type AreaFeature,
 } from "../src/area-advanced";
+import "../src/index";
 import type { ActionConfig, HomeAssistant } from "../src/types";
 import { MUSHROOM_AREA_TAG, MushroomAreaCard, applyMushroomAreaPresentation } from "../src/area-mushroom";
 
@@ -119,7 +120,6 @@ describe("native Area card delegation", () => {
   });
 
   it("keeps saved Mushroom Area configurations working without a second picker entry", async () => {
-    await import("../src/index");
     expect(customElements.get(MUSHROOM_AREA_TAG)).toBe(MushroomAreaCard);
     expect(customElements.get(AREA_TAG)).toBe(MushroomAreaAdvancedCard);
     expect(window.customCards?.filter(card => card.type === MUSHROOM_AREA_TAG)).toHaveLength(0);
@@ -179,7 +179,6 @@ describe("native Area card delegation", () => {
     expect(createCardElement).not.toHaveBeenCalled();
   });
   it("registers the exact picker name, native editor and real-area stub", async () => {
-    await import("../src/index");
     expect(window.customCards?.find((card) => card.type === AREA_TAG)?.name)
       .toBe("Mushroom Addition: Area Advanced");
     expect(MushroomAreaAdvancedCard.getStubConfig(hass)).toEqual(base);
