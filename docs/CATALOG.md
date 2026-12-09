@@ -5,7 +5,7 @@ registrations. It is generated from `src/catalog.ts`; CI rejects duplicate
 IDs, missing source paths, invalid namespaces, or broken popup mappings.
 
 **Coverage:** 19 documented upstream card sources map to
-41 public card components.
+42 public card components.
 Equivalent aliases and size/layout alternatives are exposed as variants instead
 of duplicate picker entries. 0 popup templates and
 1 implementation helpers are inventoried but are not
@@ -35,6 +35,7 @@ without instantiating every custom card.
 | Speedtest | `custom_card_speedtest_gauges` | custom-card | `custom:mushroom-addition-custom-card-speedtest-gauges` | energy | default | `custom_card_speedtest_gauges` |
 | Pollen | `custom_card_pollen` | custom-card | `custom:mushroom-addition-custom-card-pollen` | weather | default | `custom_card_pollen` |
 | Graph Advanced | `mini_graph_card` | custom-card | `custom:mushroom-addition-mini-graph-card` | energy | line, bar, radial, scatter, pie, donut | `mini_graph_card` |
+| Bar Card | `bar_card` | custom-card | `custom:mushroom-addition-bar-card` | sensor | default | `bar_card` |
 | Car Advanced | `car_advanced` | custom-card | `custom:mushroom-addition-car-advanced` | presence | default | `car_advanced` |
 | Energy Live Energy Flow | `live_energy_flow` | custom-card | `custom:mushroom-addition-live-energy-flow` | energy | default | `live_energy_flow` |
 | Energy Log | `energy_log` | custom-card | `custom:mushroom-addition-energy-log` | energy | default | `energy_log` |

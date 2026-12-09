@@ -1,6 +1,6 @@
 {
   "name": "mushroom-addition",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "description": "A little more fun(gus) for Home Assistant: Mushroom-style cards, useful extras, and click-not-YAML editors.",
   "type": "module",
   "main": "dist/mushroom-cards-addition.js",
@@ -39,7 +39,8 @@
     "node": "^24.0.0 || >=26.0.0"
   },
   "dependencies": {
-    "lit": "^3.3.1"
+    "lit": "^3.3.1",
+    "weekstart": "2.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",

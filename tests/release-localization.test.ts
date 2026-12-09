@@ -170,5 +170,5 @@ describe("source-owned UI inventory", () => {
     };
     scan(join(process.cwd(), "src"));
     expect(failures).toEqual([]);
-  });
+  }, 15_000);
 });

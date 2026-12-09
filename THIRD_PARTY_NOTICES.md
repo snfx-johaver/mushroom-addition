@@ -29,6 +29,21 @@ shared Mushroom heading and actions, lazy visual editor controls, container-awar
 layout, per-instance localization, relevant-entity updates, bounded forecast
 subscription retries and animation lifecycle/performance safeguards.
 
+## Bar Card (MIT)
+
+`src/bar-card/vendor/` incorporates Sensor Bar Card Plus v1.11.3 from
+https://github.com/cdelaet/sensor-bar-card-plus, revision
+`b4fb0a70818a1f2c44c7969c9e76c6ddef793d8e`.
+Copyright (c) 2024 TommySharpNZ. The complete MIT license is
+preserved in `licenses/Sensor-Bar-Card-Plus-LICENSE` and included in the
+distributed bundle.
+
+Adaptations: Mushroom Addition Bar Card and Tile Feature registration,
+namespaced editor elements, Mushroom theme styling, and in-bundle lazy loading
+for the visual editors and seasonal decorations. The card's visualization,
+configuration, history, target, marker, palette, and action capabilities are
+retained.
+
 ## Energy planning and entity workflow cards (MIT)
 
 `src/energy-cards/` and `tests/energy-cards/` incorporate MIT-licensed energy
