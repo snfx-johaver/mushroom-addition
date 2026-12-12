@@ -104,7 +104,9 @@ describe("release audit regressions", () => {
     const element = await card("card_battery", config);
     const action = vi.fn();
     element.addEventListener("hass-action", action);
-    element.shadowRoot!.querySelector<HTMLElement>(".action-surface")!.click();
+    element.shadowRoot!.querySelector<HTMLElement>(".action-surface")!.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, detail: 1 }),
+    );
     element.setConfig({ ...config, entity: "switch.second" });
     await vi.advanceTimersByTimeAsync(350);
     expect(action).not.toHaveBeenCalled();

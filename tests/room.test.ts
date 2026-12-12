@@ -117,6 +117,24 @@ describe("Room status indicators", () => {
     expect(actions[0]).toMatchObject({ action: "tap", config: { entity: "binary_sensor.window", tap_action: { action: "more-info" } } });
   });
 
+  it("handles touch release on both status indicators and entity buttons without triggering the room", async () => {
+    const card = await render({
+      room_status: [{ entity: "binary_sensor.window" }], room_sensors: [{ entity: "light.room" }],
+      tap_action: { action: "navigate", navigation_path: "/room" },
+    });
+    const actions = actionsFor(card);
+    for (const selector of [".room-status-indicator", ".room-sensor"]) {
+      const button = card.shadowRoot.querySelector<HTMLButtonElement>(selector)!;
+      button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", isPrimary: true, button: 0 }));
+      button.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" }));
+      button.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+      button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    }
+    expect(actions).toHaveLength(2);
+    expect(actions.map(({ config }) => config.entity)).toEqual(["binary_sensor.window", "light.room"]);
+    expect(actions.map(({ config }) => config.tap_action?.action)).toEqual(["more-info", "toggle"]);
+  });
+
   describe("Room secondary information", () => {
     const config = (extra: Partial<AdditionConfig> = {}): AdditionConfig => ({ type, entity: "light.room", ...extra });
     const home = () => {

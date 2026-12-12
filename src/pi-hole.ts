@@ -6,6 +6,7 @@ import { handleAction } from "./helpers";
 import { resolveColor } from "./colors";
 import { upcomingSize } from "./upcoming-media";
 import { MushroomMiniGraphCard } from "./mini-graph";
+import { controlActions } from "./control-actions";
 import type { MiniGraphCardConfig } from "./mini-graph";
 import { localize, localizeText } from "./localize";
 import { mediaControlStyles } from "./control-styles";
@@ -132,9 +133,6 @@ export class MushroomPiHole extends LitElement {
   @state() private error?: string;
   private chart?: MushroomMiniGraphCard;
   private chartKey?: string;
-  private holdTimer?: number;
-  private tapTimer?: number;
-  private held = false;
 
   public static styles = css`
     ${mediaControlStyles}
@@ -166,12 +164,8 @@ export class MushroomPiHole extends LitElement {
     [role="alert"] { color: var(--error-color, #db4437); }
     @container (max-width: 270px) { .statistics { grid-template-columns: minmax(0, 1fr); } }
   `;
-  public disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.clearTimers();
-  }
   protected willUpdate(changes: PropertyValues): void {
-    if (changes.has("config")) { this.target = "all"; this.error = undefined; this.clearTimers(); }
+    if (changes.has("config")) { this.target = "all"; this.error = undefined; }
   }
   private get pool(): HassEntity[] { return piHoleEntities(this.hass, this.config!); }
   private get switches(): HassEntity[] { return this.pool.filter(entity => entity.entity_id.startsWith("switch.")); }
@@ -203,8 +197,12 @@ export class MushroomPiHole extends LitElement {
       const entity = mapped[key][0] || (key === "percentage" ? mapped.queries[0] : undefined);
       const unit = definition.unit || (key === "temperature" ? entity?.attributes.unit_of_measurement || "" : "");
       return html`<button class="metric" ?disabled=${!entity} aria-label=${`${localizeText(this.hass, definition.name)}: ${value ?? localizeText(this.hass, "Unavailable")}`}
-        @pointerdown=${() => this.metricHold(entity)} @pointerup=${this.clearHold} @pointercancel=${this.clearHold} @pointerleave=${this.clearHold}
-        @click=${(event: MouseEvent) => { if (event.detail < 2) this.metricTap(entity); }} @dblclick=${() => this.metricDoubleTap(entity)}>
+        ${controlActions({
+          ...config, entity: entity?.entity_id,
+          tap_action: config.pihole_metric_tap_action ?? { action: "more-info" },
+          hold_action: config.pihole_metric_hold_action,
+          double_tap_action: config.pihole_metric_double_tap_action,
+        })}>
         <ha-icon .icon=${definition.icon}></ha-icon><span class="value">${value === undefined ? "--" : value.toLocaleString(this.hass?.language, { maximumFractionDigits: definition.unit ? 1 : 0 })}${value === undefined ? "" : unit}</span>
         <span class="label">${localizeText(this.hass, definition.name)}</span>
       </button>`;
@@ -300,36 +298,6 @@ export class MushroomPiHole extends LitElement {
     handleAction(this, { ...this.config!, entity: entity.entity_id, tap_action: entity.entity_id.startsWith("button.")
       ? { action: "perform-action", perform_action: "button.press", target: { entity_id: entity.entity_id }, confirmation: { text: localize(this.hass, "ui.confirm_run", { name: entity.attributes.friendly_name || entity.entity_id }) } }
       : { action: "more-info" } }, "tap");
-  }
-  private metricAction(entity: HassEntity | undefined, gesture: "tap" | "hold" | "double_tap"): void {
-    if (!entity) return;
-    const action = this.config?.[`pihole_metric_${gesture}_action`];
-    handleAction(this, { ...this.config!, entity: entity.entity_id, [`${gesture}_action`]: action || { action: gesture === "tap" ? "more-info" : "none" } }, gesture);
-  }
-  private metricHold(entity?: HassEntity): void {
-    this.held = false;
-    if (this.config?.pihole_metric_hold_action?.action && this.config.pihole_metric_hold_action.action !== "none") {
-      this.holdTimer = window.setTimeout(() => { this.held = true; this.metricAction(entity, "hold"); }, 500);
-    }
-  }
-  private metricTap(entity?: HassEntity): void {
-    if (this.held) { this.held = false; return; }
-    if (this.config?.pihole_metric_double_tap_action?.action && this.config.pihole_metric_double_tap_action.action !== "none") {
-      if (this.tapTimer !== undefined) window.clearTimeout(this.tapTimer);
-      this.tapTimer = window.setTimeout(() => this.metricAction(entity, "tap"), 300);
-    } else this.metricAction(entity, "tap");
-  }
-  private metricDoubleTap(entity?: HassEntity): void {
-    const action = this.config?.pihole_metric_double_tap_action;
-    if (!action?.action || action.action === "none") return;
-    if (this.tapTimer !== undefined) window.clearTimeout(this.tapTimer);
-    this.metricAction(entity, "double_tap");
-  }
-  private readonly clearHold = (): void => { if (this.holdTimer !== undefined) window.clearTimeout(this.holdTimer); this.holdTimer = undefined; };
-  private clearTimers(): void {
-    this.clearHold();
-    if (this.tapTimer !== undefined) window.clearTimeout(this.tapTimer);
-    this.tapTimer = undefined; this.held = false;
   }
   private readonly stop = (event: Event): void => { event.stopPropagation(); };
 }

@@ -295,7 +295,9 @@ describe("native Area card delegation", () => {
     const styles = MushroomAreaControlsAdvanced.styles.cssText;
     expect(styles).toContain("repeat(var(--area-controls-per-row");
     expect(styles).toContain("border-radius: var(--ha-card-border-radius, 12px)");
+    expect(styles).toContain("@media (hover: hover)");
     expect(styles).toContain(".entity:hover:not(:disabled)");
+    expect(styles).toContain(".entity:active:not(:disabled)");
     expect(styles).toContain(".entity.is-off .button-icon");
     element.setConfig({ type: "area-controls", addition_per_row: 12, controls: [{ type: "entity", entity_id: "light.test" }] });
     await settle(element);
@@ -660,6 +662,34 @@ describe("advanced controls inside the native feature position", () => {
     button.click();
     expect(events).toHaveBeenCalledTimes(2);
     expect((events.mock.calls[1][0] as CustomEvent).detail.action).toBe("hold");
+  });
+  it("keeps a completed touch tap when the pointer leaves before the click", async () => {
+    const element = await feature([{ entity_id: "light.test", name: "Light" }]);
+    const events = vi.fn(); element.addEventListener("hass-action", events);
+    const button = element.shadowRoot!.querySelector("button")!;
+    button.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", isPrimary: true, button: 0 }));
+    button.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch" }));
+    expect(events).toHaveBeenCalledTimes(1);
+    button.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(events).toHaveBeenCalledTimes(1);
+    expect((events.mock.calls[0][0] as CustomEvent).detail).toMatchObject({
+      action: "tap", config: { entity: "light.test", tap_action: { action: "toggle" } },
+    });
+  });
+  it.each(["pointermove", "pointerleave", "pointercancel"])("still cancels a touch interrupted by %s", async (interruption) => {
+    vi.useFakeTimers();
+    const element = await feature([{ entity_id: "light.test", name: "Light",
+      hold_action: { action: "more-info" } }]);
+    const events = vi.fn(); element.addEventListener("hass-action", events);
+    const button = element.shadowRoot!.querySelector("button")!;
+    button.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", isPrimary: true, button: 0, clientX: 10, clientY: 10 }));
+    button.dispatchEvent(new PointerEvent(interruption, { pointerType: "touch", clientX: 40, clientY: 10 }));
+    button.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch" }));
+    button.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(events).not.toHaveBeenCalled();
   });
   it("delegates conditional visibility unchanged to native conditional cards", async () => {
     const conditional = document.createElement("hui-conditional-card") as NativeConditional;

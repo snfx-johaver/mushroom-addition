@@ -120,6 +120,25 @@ describe("Remote Card", () => {
     card.shadowRoot!.querySelector(".pad")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(card.hass!.callService).toHaveBeenLastCalledWith("remote", "send_command", { entity_id: "remote.tv", command: "DPAD_DOWN" });
   });
+  it("does not send Select when a second finger interrupts a touchpad tap", async () => {
+    vi.useFakeTimers();
+    const card = await create();
+    const pad = card.shadowRoot!.querySelector(".pad")!;
+    const touch = (type: string, pointerId: number) => pad.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, pointerType: "touch", pointerId, isPrimary: pointerId === 1,
+      button: 0, clientX: 100, clientY: 80,
+    }));
+    touch("pointerdown", 1); touch("pointerdown", 2);
+    touch("pointerup", 2); touch("pointerup", 1);
+    await vi.advanceTimersByTimeAsync(301);
+    expect(card.hass!.callService).not.toHaveBeenCalled();
+    touch("pointerdown", 1); touch("pointerup", 1);
+    await vi.advanceTimersByTimeAsync(301);
+    expect(card.hass!.callService).toHaveBeenCalledExactlyOnceWith(
+      "remote", "send_command", { entity_id: "remote.tv", command: "DPAD_CENTER" },
+    );
+  });
+
   it("supports source/action shortcuts and exposes haptics and service errors honestly", async () => {
     const card = await create({ remote_buttons: [{ type: "source", source: "TV", name: "Television" }, { type: "action", name: "Lights", action: { action: "perform-action", perform_action: "light.toggle", target: { entity_id: "light.room" } } }] });
     const action = vi.fn(), haptic = vi.fn(); card.addEventListener("hass-action", action); card.addEventListener("haptic", haptic);

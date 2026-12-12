@@ -48,6 +48,7 @@ export const sharedStyles = css`
   .mushroom-addition-card > .action-surface:not(.energy-heading) { min-height: 100%; }
   .energy-heading.action-surface { height: auto; min-height: 0; }
   .action-surface {
+    touch-action: manipulation;
     box-sizing: border-box;
     color: var(--primary-text-color);
     cursor: pointer;

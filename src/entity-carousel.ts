@@ -155,6 +155,7 @@ export class MushroomAdditionEntityCarousel extends LitElement {
 
   private dragStartX?: number;
   private dragStartY?: number;
+  private pointerId?: number;
   private lastPointerX?: number;
   private lastPointerTime?: number;
   private horizontalVelocity = 0;
@@ -210,7 +211,8 @@ export class MushroomAdditionEntityCarousel extends LitElement {
         @pointerdown=${this.onPointerDown}
         @pointermove=${this.onPointerMove}
         @pointerup=${this.onPointerUp}
-        @pointercancel=${this.cancelPointer}>
+        @pointercancel=${this.cancelPointer}
+        @lostpointercapture=${this.lostPointerCapture}>
         <div class="stage">
           ${items.map((item, index) => this.renderItem(item, index, visible))}
         </div>
@@ -495,10 +497,15 @@ export class MushroomAdditionEntityCarousel extends LitElement {
 
   private readonly onPointerDown = (event: PointerEvent): void => {
     if (event.button !== undefined && event.button !== 0) return;
-    if (event.pointerType && event.isPrimary === false) return;
     event.stopPropagation();
+    if ((event.pointerType && event.isPrimary === false) ||
+      (this.pointerId !== undefined && this.pointerId !== event.pointerId)) {
+      this.cancelPointer();
+      return;
+    }
     this.clearHold();
     window.clearTimeout(this.tapTimer);
+    this.pointerId = event.pointerId;
     this.dragStartX = event.clientX;
     this.dragStartY = event.clientY;
     this.lastPointerX = event.clientX;
@@ -523,6 +530,7 @@ export class MushroomAdditionEntityCarousel extends LitElement {
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerId !== this.pointerId) return;
     if (this.dragStartX === undefined || this.dragStartY === undefined) return;
     const deltaX = event.clientX - this.dragStartX;
     const deltaY = event.clientY - this.dragStartY;
@@ -556,6 +564,7 @@ export class MushroomAdditionEntityCarousel extends LitElement {
 
   private readonly onPointerUp = (event: PointerEvent): void => {
     event.stopPropagation();
+    if (event.pointerId !== this.pointerId) return;
     if (this.dragStartX === undefined) return;
     const delta = event.clientX - this.dragStartX;
     const deltaY = event.clientY - (this.dragStartY ?? event.clientY);
@@ -603,11 +612,16 @@ export class MushroomAdditionEntityCarousel extends LitElement {
     }
   };
 
-  private readonly cancelPointer = (): void => {
+  private readonly cancelPointer = (event?: PointerEvent): void => {
+    if (event && this.pointerId !== undefined && event.pointerId !== this.pointerId) return;
     this.clearHold();
     this.clearTap();
     this.holdFired = false;
     this.resetPointer();
+  };
+
+  private readonly lostPointerCapture = (event: PointerEvent): void => {
+    if (this.pointerId !== undefined) this.cancelPointer(event);
   };
 
   private constrainDrag(delta: number): number {
@@ -621,6 +635,7 @@ export class MushroomAdditionEntityCarousel extends LitElement {
   }
 
   private resetPointer(): void {
+    this.pointerId = undefined;
     this.dragStartX = undefined;
     this.dragStartY = undefined;
     this.lastPointerX = undefined;

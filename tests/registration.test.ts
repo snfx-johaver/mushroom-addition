@@ -603,4 +603,50 @@ describe("Home Assistant registration", () => {
     expect(actions).toEqual(["hold"]);
     element.remove();
   });
+
+  it.each(["mushroom-addition-custom-card-printer", "mushroom-addition-mini-graph-card"])(
+    "handles touch taps, holds, scrolling and removal on %s", async tag => {
+      vi.useFakeTimers();
+      const card = document.createElement(tag) as HTMLElement & {
+        hass: HomeAssistant; setConfig(config: AdditionConfig): void; updateComplete: Promise<boolean>;
+      };
+      card.hass = {
+        states: { "sensor.temperature": { entity_id: "sensor.temperature", state: "21", attributes: {} } },
+        callService: vi.fn(async () => undefined),
+      };
+      card.setConfig({
+        type: `custom:${tag}`, entity: "sensor.temperature", entities: ["sensor.temperature"], cache: false,
+        tap_action: { action: "more-info" }, hold_action: { action: "assist" },
+        double_tap_action: { action: "navigate", navigation_path: "/details" },
+      });
+      const actions: string[] = [];
+      card.addEventListener("hass-action", event => actions.push((event as CustomEvent).detail.action));
+      document.body.append(card); await card.updateComplete;
+      const target = card.shadowRoot!.querySelector(".action-surface") ?? card.shadowRoot!.querySelector("ha-card")!;
+      const pointer = (type: string, y = 20) => target.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerType: "touch", isPrimary: true, pointerId: 1, button: 0, clientX: 20, clientY: y,
+      }));
+      const tap = () => {
+        pointer("pointerdown"); pointer("pointerup"); pointer("pointerleave");
+        target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      };
+      tap();
+      await vi.advanceTimersByTimeAsync(301);
+      expect(actions).toEqual(["tap"]);
+      tap(); await vi.advanceTimersByTimeAsync(100); tap();
+      await vi.advanceTimersByTimeAsync(400);
+      expect(actions).toEqual(["tap", "double_tap"]);
+      pointer("pointerdown"); pointer("pointermove", 50); pointer("pointercancel", 50);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(actions).toHaveLength(2);
+      pointer("pointerdown");
+      await vi.advanceTimersByTimeAsync(501);
+      pointer("pointerup"); pointer("pointerleave");
+      target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      expect(actions).toEqual(["tap", "double_tap", "hold"]);
+      tap(); card.remove();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(actions).toHaveLength(3);
+    },
+  );
 });

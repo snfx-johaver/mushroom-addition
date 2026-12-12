@@ -544,12 +544,17 @@ export class MushroomAreaControlsAdvanced extends LitElement {
     hui-conditional-card { flex: 1; min-width: 0; }
     hui-conditional-card[hidden] { display: none !important; }
     .entity { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;
+      touch-action: manipulation;
       box-shadow: var(--addition-area-button-shadow, none);
       box-sizing: border-box; height:var(--feature-height, 42px);
       padding: 0 4px; gap: 4px; border: 0; border-radius: var(--ha-card-border-radius, 12px); font: inherit;
       background: var(--mush-control-bg, rgba(var(--rgb-primary-text-color, 128,128,128), .05)); cursor: pointer;
       color: var(--control-icon-color); --mdc-icon-size: 24px; }
-    .entity:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-text-color) 13%, transparent); }
+    @media (hover: hover) {
+      .entity:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-text-color) 13%, transparent); }
+    }
+    .entity:active:not(:disabled) { background: color-mix(in srgb, var(--primary-text-color) 20%, transparent);
+      transform: scale(.97); }
     .entity:disabled { color: var(--disabled-text-color, var(--secondary-text-color)); cursor: default; }
     .entity:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     :host([named]) .entity { display:grid; grid-template-rows:minmax(24px, 1fr) auto; justify-items:center;

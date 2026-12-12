@@ -202,4 +202,32 @@ describe("person and input custom-card certification", () => {
     ]);
   });
 
+  it("keeps touch holds stable across state updates and cancels them on scroll or removal", async () => {
+    vi.useFakeTimers();
+    const callService = vi.fn(async () => undefined);
+    const card = await renderCard("custom_card_input_datetime", {
+      entity: "input_datetime.quiet", datetime_manual_entry: false,
+    }, states, callService);
+    const control = card.shadowRoot.querySelector<HTMLButtonElement>(".hold-control")!;
+    const pointer = (type: string, y = 20) => control.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, pointerType: "touch", isPrimary: true, pointerId: 1, button: 0, clientX: 20, clientY: y,
+    }));
+    pointer("pointerdown");
+    await vi.advanceTimersByTimeAsync(250);
+    card.hass = { ...card.hass };
+    await card.updateComplete;
+    await vi.advanceTimersByTimeAsync(251);
+    pointer("pointerup"); pointer("pointerleave");
+    control.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(callService).toHaveBeenCalledExactlyOnceWith(
+      "input_datetime", "set_datetime", { entity_id: "input_datetime.quiet", time: "22:29:00" },
+    );
+    pointer("pointerdown"); pointer("pointermove", 50); pointer("pointerup", 50);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(callService).toHaveBeenCalledOnce();
+    pointer("pointerdown"); card.remove();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(callService).toHaveBeenCalledOnce();
+  });
+
 });

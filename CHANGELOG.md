@@ -2,6 +2,20 @@
 
 Versions follow Semantic Versioning. Release tags use the `v` prefix.
 
+## 0.12.3 - 2026-12-13
+
+- Activate completed touch taps directly on release, without requiring a browser
+  compatibility click. Ignore the later click to avoid duplicate actions.
+- Show distinct Area Advanced press feedback and restrict hover shading to
+  hover-capable devices.
+- Fix touch taps being cancelled on Area Advanced buttons and Room controls when
+  the pointer leaves after release. Drags and interrupted touches still cancel.
+- Share touch handling across card surfaces, Graph Advanced, Pi-hole metrics and
+  time-adjustment controls. Recognize touch double-taps without `dblclick`, cancel
+  holds during scrolling or multi-touch, and clear pending actions on removal.
+- Cancel carousel and remote-touchpad gestures when a second finger interrupts
+  them; recover carousel drags cleanly after pointer capture is lost.
+
 ## 0.11.0 - 2026-11-13
 
 - Add an optional camera entity to the Room card editor. Its entity picture

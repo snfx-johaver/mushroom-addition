@@ -5,15 +5,21 @@ import { handleAction } from "./helpers";
 import type { AdditionConfig } from "./types";
 
 type Gesture = "tap" | "hold" | "double_tap";
+type GestureHandlers = Partial<Record<Gesture, () => void>>;
+type ActionSurfaceConfig = Pick<AdditionConfig, "type" | "entity" | "tap_action" | "hold_action" | "double_tap_action">;
 
 // Keep gesture state on the element across hass updates, and cancel pending work on removal.
 class ControlActions extends AsyncDirective {
-  private element?: HTMLButtonElement;
-  private config?: AdditionConfig;
+  private element?: HTMLElement;
+  private config?: ActionSurfaceConfig;
+  private isolate = true;
+  private handlers?: GestureHandlers;
   private holdTimer?: number;
   private tapTimer?: number;
   private held = false;
-  private pointer?: { x: number; y: number };
+  private pointer?: { id: number; x: number; y: number; touch: boolean };
+  private suppressTouchClick = false;
+  private doubleTapped = false;
   private cancelled = false;
 
   constructor(info: PartInfo) {
@@ -21,28 +27,38 @@ class ControlActions extends AsyncDirective {
     if (info.type !== PartType.ELEMENT) throw new Error("Control actions require an element");
   }
 
-  render(config: AdditionConfig) { void config; return nothing; }
+  render(config: ActionSurfaceConfig, isolate = true, handlers?: GestureHandlers) {
+    void config; void isolate; void handlers; return nothing;
+  }
 
-  update(part: ElementPart, [config]: [AdditionConfig]) {
-    if (this.config?.entity !== config.entity) {
-      this.clearHold();
-      this.clearTap();
+  update(part: ElementPart, [config, isolate = true, handlers]: [ActionSurfaceConfig, boolean?, GestureHandlers?]) {
+    if (this.config && (this.config.entity !== config.entity ||
+      (["tap_action", "hold_action", "double_tap_action"] as const).some(key =>
+        JSON.stringify(this.config?.[key]) !== JSON.stringify(config[key])))) {
+      const pressed = Boolean(this.pointer);
+      this.cancel();
+      this.cancelled = pressed;
+      this.held = false;
     }
     this.config = config;
+    this.isolate = isolate;
+    this.handlers = handlers;
     if (!this.element) {
-      this.element = part.element as HTMLButtonElement;
+      this.element = part.element as HTMLElement;
       this.listen(true);
     }
     return nothing;
   }
 
   private run(gesture: Gesture): void {
-    if (!this.config || this.element?.disabled || !this.isConnected) return;
+    if (!this.config || this.element?.matches(":disabled") || !this.isConnected) return;
+    if (this.handlers?.[gesture]) { this.handlers[gesture](); return; }
     const action = this.config[`${gesture}_action`];
-    if (!action || action.action === "none") return;
+    // Card surfaces retain their existing HA event contract, including no-op actions.
+    if (this.isolate && (!action || action.action === "none")) return;
     handleAction(this.element!, {
       ...this.config,
-      entity: typeof action.entity === "string" ? action.entity : this.config.entity,
+      entity: typeof action?.entity === "string" ? action.entity : this.config.entity,
     }, gesture);
   }
 
@@ -56,18 +72,51 @@ class ControlActions extends AsyncDirective {
     this.tapTimer = undefined;
   }
 
+  private hasAction(gesture: Gesture): boolean {
+    const action = this.config?.[`${gesture}_action`];
+    return Boolean(this.handlers?.[gesture] || (action && action.action !== "none"));
+  }
+
+  private cancel(): void {
+    this.clearHold();
+    this.clearTap();
+    this.pointer = undefined;
+    this.cancelled = true;
+  }
+
+  private activateTap(allowDoubleTap: boolean): void {
+    if (!allowDoubleTap || !this.hasAction("double_tap")) {
+      this.clearTap();
+      this.run("tap");
+    } else if (this.tapTimer !== undefined) {
+      this.clearTap();
+      this.doubleTapped = true;
+      this.run("double_tap");
+    } else {
+      this.tapTimer = window.setTimeout(() => { this.tapTimer = undefined; this.run("tap"); }, 300);
+    }
+  }
+
   private readonly onEvent = (event: Event): void => {
-    event.stopPropagation();
-    if (this.element?.disabled) return;
+    if ((event.type === "keydown" || event.type === "keyup") && event.target !== this.element) return;
+    if (this.isolate) event.stopPropagation();
+    if (this.element?.matches(":disabled")) return;
     switch (event.type) {
       case "pointerdown": {
         const pointer = event as PointerEvent;
         if (pointer.button !== 0 && pointer.button !== undefined) return;
+        if ((pointer.pointerType && pointer.isPrimary === false) || (this.pointer && this.pointer.id !== pointer.pointerId)) {
+          this.cancel();
+          return;
+        }
         this.clearHold();
         this.held = false;
         this.cancelled = false;
-        this.pointer = { x: pointer.clientX, y: pointer.clientY };
-        if (this.config?.hold_action && this.config.hold_action.action !== "none") {
+        this.doubleTapped = false;
+        this.suppressTouchClick = false;
+        this.pointer = { id: pointer.pointerId, x: pointer.clientX, y: pointer.clientY,
+          touch: pointer.pointerType === "touch" };
+        if (this.hasAction("hold")) {
           this.holdTimer = window.setTimeout(() => {
             this.held = true;
             this.clearTap();
@@ -78,38 +127,46 @@ class ControlActions extends AsyncDirective {
       }
       case "pointermove": {
         const pointer = event as PointerEvent;
+        if (this.pointer && this.pointer.id === pointer.pointerId &&
+          Math.hypot(pointer.clientX - this.pointer.x, pointer.clientY - this.pointer.y) > 10) this.cancel();
+        break;
+      }
+      case "pointerup": {
+        const pointer = event as PointerEvent;
+        if (this.pointer && this.pointer.id !== pointer.pointerId) return;
         if (this.pointer && Math.hypot(pointer.clientX - this.pointer.x, pointer.clientY - this.pointer.y) > 10) {
-          this.clearHold();
-          this.cancelled = true;
+          this.cancel();
+        }
+        const touchTap = this.pointer?.touch && !this.cancelled && !this.held;
+        this.clearHold();
+        this.pointer = undefined;
+        if (touchTap) {
+          // Touch browsers can consume the first click to establish hover.
+          this.suppressTouchClick = true;
+          this.activateTap(true);
         }
         break;
       }
-      case "pointerup":
-        this.clearHold();
-        this.pointer = undefined;
-        break;
       case "pointercancel":
       case "pointerleave":
-        this.clearHold();
-        this.pointer = undefined;
-        this.cancelled = true;
+        // Touch pointers leave after release, before the browser delivers the click.
+        if (event.type === "pointerleave" && !this.pointer) break;
+        this.cancel();
+        break;
+      case "touchcancel":
+        this.cancel();
         break;
       case "click": {
-        if (this.cancelled) { this.cancelled = false; return; }
+        if (this.suppressTouchClick) { this.suppressTouchClick = false; return; }
+        if (this.cancelled) return;
         if (this.held) return;
         const click = event as MouseEvent;
-        if (click.detail > 1) return;
-        this.clearTap();
         // Native keyboard/assistive clicks have no pointer click count.
-        if (!click.detail || this.config?.double_tap_action?.action === "none" ||
-          !this.config?.double_tap_action) {
-          this.run("tap");
-        } else {
-          this.tapTimer = window.setTimeout(() => { this.tapTimer = undefined; this.run("tap"); }, 300);
-        }
+        this.activateTap(Boolean(click.detail));
         break;
       }
       case "dblclick":
+        if (this.doubleTapped) { this.doubleTapped = false; return; }
         this.clearTap();
         if (!this.held && !this.cancelled) this.run("double_tap");
         break;
@@ -121,6 +178,7 @@ class ControlActions extends AsyncDirective {
             this.clearTap();
             this.held = false;
             this.cancelled = false;
+            this.suppressTouchClick = false;
             this.run("tap");
           }
         }
@@ -135,19 +193,21 @@ class ControlActions extends AsyncDirective {
 
   private listen(add: boolean): void {
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerleave",
-      "click", "dblclick", "keydown", "keyup", "contextmenu"]) {
-      if (add) this.element?.addEventListener(type, this.onEvent);
+      "click", "dblclick", "keydown", "keyup", "contextmenu",
+      "touchstart", "touchmove", "touchend", "touchcancel", "mousedown", "mouseup"]) {
+      if (add) this.element?.addEventListener(type, this.onEvent, { passive: type.startsWith("touch") });
       else this.element?.removeEventListener(type, this.onEvent);
     }
   }
 
   protected disconnected(): void {
-    this.clearHold();
-    this.clearTap();
+    this.cancel();
     this.listen(false);
   }
 
-  protected reconnected(): void { this.listen(true); }
+  protected reconnected(): void {
+    this.cancelled = false; this.held = false; this.suppressTouchClick = false; this.listen(true);
+  }
 }
 
 export const controlActions = directive(ControlActions);
