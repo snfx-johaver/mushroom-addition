@@ -1,7 +1,8 @@
 import { localizeText } from "./localize";
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
-import { displayName, fireEvent, stateLabel } from "./helpers";
+import { displayName, stateLabel } from "./helpers";
+import { controlActions } from "./control-actions";
 import { renderEntityIcon } from "./entity-icon";
 import { miniGraphExampleEntity } from "./stub";
 import type { ActionConfig, AdditionConfig, HassEntity, HomeAssistant } from "./types";
@@ -453,6 +454,7 @@ export class MushroomMiniGraphCard extends LitElement {
   public static styles = css`
     :host { display: block; min-width: 0; height: 100%; }
     ha-card {
+      touch-action: manipulation;
       position: relative;
       display: block;
       overflow: hidden;
@@ -569,9 +571,6 @@ export class MushroomMiniGraphCard extends LitElement {
   private historyStart = 0;
   private historyEnd = 0;
   private interval?: number;
-  private holdTimer?: number;
-  private tapTimer?: number;
-  private holdFired = false;
 
   public static async getConfigElement(): Promise<HTMLElement> {
     return document.createElement("mushroom-addition-editor");
@@ -684,9 +683,12 @@ export class MushroomMiniGraphCard extends LitElement {
     ].filter(Boolean).join(" ");
     return html`
       <ha-card class=${classes} tabindex="0" role="button"
-        @click=${this.tap} @dblclick=${this.doubleTap}
-        @pointerdown=${this.pointerDown} @pointerup=${this.pointerUp}
-        @pointercancel=${this.pointerUp} @keydown=${this.keydown}>
+        ${controlActions({
+          ...this.config,
+          tap_action: this.config.tap_action as ActionConfig | undefined,
+          hold_action: this.config.hold_action as ActionConfig | undefined,
+          double_tap_action: this.config.double_tap_action as ActionConfig | undefined,
+        }, false)}>
         <div class="content ${this.config.animate ? "animate" : ""} ${this.compact ? "compact" : ""} ${["radial", "pie", "donut"].includes(String(show.graph)) ? "has-radial" : ""}"
           style=${`--mini-graph-font-size:${this.config.font_size ?? 100}`}>
           ${this.renderHeader(primary, adaptive, show)}
@@ -1431,55 +1433,4 @@ export class MushroomMiniGraphCard extends LitElement {
     }
   }
 
-  private readonly keydown = (event: KeyboardEvent): void => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.runAction("tap_action");
-    }
-  };
-
-  private readonly pointerDown = (): void => {
-    this.holdFired = false;
-    this.holdTimer = window.setTimeout(() => {
-      this.holdFired = true;
-      this.runAction("hold_action");
-    }, 500);
-  };
-
-  private readonly pointerUp = (): void => {
-    if (this.holdTimer) window.clearTimeout(this.holdTimer);
-    this.holdTimer = undefined;
-  };
-
-  private readonly tap = (event: MouseEvent): void => {
-    if (this.holdFired) {
-      this.holdFired = false;
-      return;
-    }
-    if (event.detail > 1) return;
-    const doubleTapAction = this.config?.double_tap_action as ActionConfig | undefined;
-    if (doubleTapAction?.action && doubleTapAction.action !== "none") {
-      if (this.tapTimer) window.clearTimeout(this.tapTimer);
-      this.tapTimer = window.setTimeout(() => this.runAction("tap_action"), 300);
-      return;
-    }
-    this.runAction("tap_action");
-  };
-
-  private readonly doubleTap = (): void => {
-    if (this.tapTimer) window.clearTimeout(this.tapTimer);
-    this.tapTimer = undefined;
-    this.runAction("double_tap_action");
-  };
-
-  private runAction(key: "tap_action" | "hold_action" | "double_tap_action"): void {
-    if (!this.config) return;
-    const action = key === "tap_action" ? "tap" : key === "hold_action" ? "hold" : "double_tap";
-    const selected = this.config[key] as ActionConfig | undefined;
-    const entity = typeof selected?.entity === "string" ? selected.entity : this.config.entity;
-    fireEvent(this, "hass-action", {
-      config: { ...this.config, entity },
-      action,
-    });
-  }
 }

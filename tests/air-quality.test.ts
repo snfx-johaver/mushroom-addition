@@ -98,7 +98,11 @@ describe("Air Quality card and visual editor", () => {
     expect(card.shadowRoot!.querySelector(".aq-status")!.getAttribute("aria-label")).toBe("Air Quality: Fair");
     expect(card.shadowRoot!.querySelector(".aq-status-label")!.textContent).toBe("Fair");
     const listener = vi.fn(); card.addEventListener("hass-action", listener);
-    card.shadowRoot!.querySelector<HTMLButtonElement>(".aq-reading")!.click();
+    const reading = card.shadowRoot!.querySelector<HTMLButtonElement>(".aq-reading")!;
+    reading.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", isPrimary: true }));
+    reading.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch" }));
+    reading.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+    reading.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     expect(listener).toHaveBeenCalledOnce();
     expect(listener.mock.calls[0][0].detail.config.entity).toBe("sensor.co2");
     expect(listener.mock.calls[0][0].detail.config.tap_action.action).toBe("more-info");

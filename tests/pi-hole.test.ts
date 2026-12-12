@@ -111,7 +111,13 @@ describe("Pi-hole Card", () => {
     await vi.advanceTimersByTimeAsync(301);
     expect(action).toHaveBeenCalledOnce();
     expect(action.mock.calls[0][0].detail.action).toBe("hold");
-    action.mockClear(); metric.click(); metric.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    action.mockClear();
+    for (let tap = 0; tap < 2; tap++) {
+      metric.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", isPrimary: true }));
+      metric.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch" }));
+      metric.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+      metric.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    }
     await vi.advanceTimersByTimeAsync(301);
     expect(action).toHaveBeenCalledOnce();
     expect(action.mock.calls[0][0].detail.action).toBe("double_tap");
@@ -126,6 +132,20 @@ describe("Pi-hole Card", () => {
     expect(editor.shadowRoot!.querySelector('[aria-label="DNS queries sensor override"]')).not.toBeNull();
     const forms = [...editor.shadowRoot!.querySelectorAll("ha-form")] as Array<HTMLElement & { schema: { name: string }[] }>;
     expect(forms.some(form => form.schema.some(field => field.name === "pihole_pause_action"))).toBe(true);
+  });
+  it("keeps delayed taps on different metrics independent", async () => {
+    vi.useFakeTimers();
+    const card = await create({ pihole_metric_double_tap_action: { action: "navigate", navigation_path: "/dns" } });
+    const actions = vi.fn(); card.addEventListener("hass-action", actions);
+    const metrics = card.shadowRoot!.querySelectorAll<HTMLButtonElement>(".metric");
+    for (const metric of [metrics[0], metrics[1]]) {
+      metric.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", isPrimary: true }));
+      metric.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch" }));
+      metric.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    }
+    await vi.advanceTimersByTimeAsync(301);
+    expect(actions.mock.calls.map(([event]) => event.detail.action)).toEqual(["tap", "tap"]);
+    expect(new Set(actions.mock.calls.map(([event]) => event.detail.config.entity)).size).toBe(2);
   });
   it.each(["mushroom-addition-upcoming-media-card", "mushroom-addition-remote-card", "mushroom-addition-pi-hole-card"])(
     "honors shared Mushroom name/info/icon presentation on %s", async tag => {

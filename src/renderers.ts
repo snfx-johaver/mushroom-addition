@@ -203,39 +203,18 @@ const button = (label: string, iconName: string, handler: (event: Event) => void
   </button>
 `;
 const holdButton = (
+  config: AdditionConfig,
   label: string,
   content: TemplateResult,
   tap: () => void,
   hold: () => void,
   disabled = false,
-) => {
-  let timer: number | undefined;
-  let held = false;
-  const cancel = () => {
-    if (timer !== undefined) window.clearTimeout(timer);
-    timer = undefined;
-  };
-  return html`
+) => html`
     <button class="ulm-control hold-control" aria-label=${label} ?disabled=${disabled}
-      @pointerdown=${(event: Event) => {
-        event.stopPropagation();
-        held = false;
-        timer = window.setTimeout(() => {
-          held = true;
-          hold();
-        }, 500);
-      }}
-      @pointerup=${(event: Event) => { event.stopPropagation(); cancel(); }}
-      @pointercancel=${cancel}
-      @click=${(event: Event) => {
-        event.stopPropagation();
-        if (!held) tap();
-        held = false;
-      }}>
+      ${controlActions({ type: config.type, entity: config.entity }, true, { tap, hold })}>
       ${content}
     </button>
   `;
-};
 const runControlAction = (
   event: Event,
   ctx: RenderContext,
@@ -1368,6 +1347,7 @@ const renderInputDateTime = (ctx: RenderContext): TemplateResult => {
         .value=${time?.label ?? ""} ?disabled=${!available} step=${step * 60}
         @pointerdown=${stop} @click=${stop} @keydown=${stop} @change=${typed}>`
     : holdButton(
+      ctx.config,
       localizeText(ctx.hass, "One minute later; hold for one minute earlier"),
       html`<b>${time?.label ?? stateLabel(ctx.entity, ctx.hass)}</b>`,
       () => setMinutes(1),

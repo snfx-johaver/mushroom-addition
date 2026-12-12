@@ -294,6 +294,11 @@ export class MushroomRemote extends LitElement {
   }
   private readonly pointerDown = (event: PointerEvent): void => {
     event.stopPropagation();
+    if (event.pointerType && event.isPrimary === false) {
+      this.pointerCancel();
+      this.cancelTap();
+      return;
+    }
     if (!this.canSend || this.pointer || event.button !== 0) return;
     if (event.isTrusted) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, sent: -Infinity };

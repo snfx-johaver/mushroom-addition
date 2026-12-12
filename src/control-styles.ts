@@ -19,6 +19,7 @@ export const nativeSelectStyles = css`
 
 export const mediaControlStyles = css`
   ${nativeSelectStyles}
+  button { touch-action: manipulation; }
   input.mushroom-range {
     appearance: none;
     -webkit-appearance: none;

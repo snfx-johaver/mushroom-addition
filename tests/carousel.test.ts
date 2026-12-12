@@ -430,6 +430,30 @@ describe("Carousel entity defaults and gestures", () => {
     expect(actions).toHaveLength(3);
   });
 
+  it.each(["multi-touch", "capture loss"])("cancels interrupted carousel gestures on %s without losing the next tap", async interruption => {
+    vi.useFakeTimers();
+    const card = await create({ carousel_items: [{
+      entity: entity.entity_id, hold_action: { action: "more-info" }, double_tap_action: { action: "toggle" },
+    }] });
+    const actions = vi.fn(); card.addEventListener("hass-action", actions);
+    const button = card.shadowRoot!.querySelector("button")!;
+    const pointer = (type: string, extra: PointerEventInit = {}) => button.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, pointerId: 1, pointerType: "touch", isPrimary: true, button: 0, clientX: 100, clientY: 20, ...extra,
+    }));
+    pointer("pointerdown");
+    if (interruption === "multi-touch") {
+      pointer("pointerdown", { pointerId: 2, isPrimary: false });
+      pointer("pointerup", { pointerId: 2, isPrimary: false });
+    } else pointer("lostpointercapture");
+    pointer("pointerup");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(actions).not.toHaveBeenCalled();
+    pointer("pointerdown"); pointer("pointerup"); pointer("lostpointercapture");
+    await vi.advanceTimersByTimeAsync(301);
+    expect(actions).toHaveBeenCalledOnce();
+    expect(actions.mock.calls[0][0].detail.action).toBe("tap");
+  });
+
   it("clears icons and actions without repopulating defaults in the editor", async () => {
     const editor = document.createElement("mushroom-addition-editor") as MushroomAdditionEditor;
     editor.hass = hass;
